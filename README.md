@@ -1,37 +1,41 @@
 # Banco Python — versão 2
 
-Simulador bancário em Python desenvolvido como exercício de lógica de programação e organização de código em funções.
+Simulador bancário em Python para praticar regras de negócio, orientação a objetos, validação de entradas e testes automatizados.
 
-## Conceitos praticados
+**Categoria:** projeto educacional, sem movimentação financeira real.
 
-- Funções e passagem de argumentos posicionais e nomeados.
-- Entrada e saída de dados no terminal.
-- Listas e dicionários para representação de usuários e contas.
-- Regras de negócio de saldo, limites e movimentações.
-- Estruturas condicionais e laços de repetição.
+## Funcionalidades
 
-## Arquivos
+- Cadastro de usuários fictícios e criação de contas independentes.
+- Depósito, saque, transferência entre contas e extrato.
+- Validação de saldo, valor, limite de saque e quantidade de saques por sessão.
+- Histórico de movimentações por conta e cálculo monetário com Decimal.
+- Operações em memória; os dados são descartados ao encerrar.
 
-- [banco_Python_V2.py](banco_Python_V2.py) — implementação do simulador.
-- [Diagrama](Diagrama%20sem%20nome.drawio) — material de modelagem.
+## Como executar
 
-## Estado do projeto
-
-Versão de estudo em desenvolvimento. O código inclui funções de depósito, saque, extrato, cadastro e consulta de contas. O menu, os fluxos de movimentação e a integração do cadastro com as contas ainda precisam de correções para uma execução completa e consistente.
-
-## Próximas melhorias
-
-- Completar a integração do menu com todas as funções.
-- Validar as entradas e os limites das operações.
-- Corrigir a atualização de saldo e histórico em saques e transferências.
-- Adicionar testes automatizados das regras de negócio.
-
-## Execução para estudo
-
-Requer Python 3. Abra o terminal na pasta do repositório e use:
+Requer Python 3.8 ou superior, sem bibliotecas externas.
 
 ```bash
 python banco_Python_V2.py
 ```
 
-Utilize apenas dados fictícios nos formulários do terminal. Não é um sistema bancário real e não deve receber dados pessoais ou valores reais.
+Crie um usuário fictício com a opção `nu`, depois uma conta com `nc`. Utilize apenas informações inventadas. O programa não solicita documentos reais e não acessa serviços bancários.
+
+## Testes automatizados
+
+```bash
+python -m unittest -v
+```
+
+Os testes cobrem depósito, saque, limites, transferências, validação monetária, cadastro e independência das contas.
+
+## Arquivos
+
+- [banco_Python_V2.py](banco_Python_V2.py) — modelo em memória, regras de negócio e interface de terminal.
+- [test_banco.py](test_banco.py) — testes unitários com unittest.
+- [Diagrama original](Diagrama%20sem%20nome.drawio) — registro de modelagem do estudo inicial.
+
+## Escopo
+
+A revisão do projeto corrige a integração do menu e as operações da versão inicial, com testes de regressão. O simulador não possui autenticação, persistência de dados, controles de segurança de um banco real ou processamento de pagamentos.

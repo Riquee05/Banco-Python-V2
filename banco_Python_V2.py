@@ -1,148 +1,149 @@
-import textwrap
+"""Simulador educacional: dados fictícios e operações apenas em memória."""
+
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 
 
-def menu(): 
-     
-     menu ="""
+CENTAVOS = Decimal("0.01")
+LIMITE_SAQUE = Decimal("500.00")
+LIMITE_SAQUES = 3
 
-    [d] Depositar
-    [s] Sacar
-    [e] Extrato
-    [t] Transferir
-    [nu] Novo Usuario
-    [nc] Criar Nova Conta Corrente
-    [lc] Listar Contas
-    [q] Sair
 
-    => """
-    
+def valor_monetario(entrada):
+    """Converte uma entrada positiva com até duas casas decimais."""
+    try:
+        valor = Decimal(str(entrada).strip().replace(",", "."))
+        if not valor.is_finite() or valor <= 0 or valor != valor.quantize(CENTAVOS):
+            raise ValueError("Informe um valor positivo com até duas casas decimais.")
+        return valor.quantize(CENTAVOS)
+    except (InvalidOperation, ValueError):
+        raise ValueError("Informe um valor positivo com até duas casas decimais.") from None
 
-def depositar(saldo, valor, extrato, /):
 
-    if valor > 0:
-        saldo += valor
-        extrato += f"deposito: R$ {valor: .2f}n\""
+@dataclass
+class Conta:
+    numero: int
+    usuario: str
+    agencia: str = "0001"
+    saldo: Decimal = Decimal("0.00")
+    numero_saques: int = 0
+    extrato: list = field(default_factory=list)
 
-    else: print ("Operação falhou, numero invalido ")
+    def depositar(self, valor):
+        valor = valor_monetario(valor)
+        self.saldo += valor
+        self.extrato.append(f"Depósito: +R$ {valor:.2f}")
 
-    return saldo, extrato
+    def sacar(self, valor):
+        valor = valor_monetario(valor)
+        if valor > self.saldo:
+            raise ValueError("Saldo insuficiente.")
+        if valor > LIMITE_SAQUE:
+            raise ValueError("Valor acima do limite de saque.")
+        if self.numero_saques >= LIMITE_SAQUES:
+            raise ValueError("Limite de saques por sessão atingido.")
+        self.saldo -= valor
+        self.numero_saques += 1
+        self.extrato.append(f"Saque: -R$ {valor:.2f}")
 
-def sacar(*, saldo, valor, extrato, limite, numero_saques, limite_saques):
+    def transferir(self, destino, valor):
+        valor = valor_monetario(valor)
+        if destino is self:
+            raise ValueError("Escolha outra conta para a transferência.")
+        if valor > self.saldo:
+            raise ValueError("Saldo insuficiente.")
+        self.saldo -= valor
+        destino.saldo += valor
+        self.extrato.append(f"Transferência enviada: -R$ {valor:.2f} (conta {destino.numero})")
+        destino.extrato.append(f"Transferência recebida: +R$ {valor:.2f} (conta {self.numero})")
 
-    excedeu_saque = numero_saques >= limite_saques
-    excedeu_limite = valor > limite
-    excedeu_saldo = valor > saldo
+    def exibir_extrato(self):
+        movimentos = "\n".join(self.extrato) or "Não foram feitas movimentações."
+        return f"{movimentos}\nSaldo: R$ {self.saldo:.2f}"
 
-    if excedeu_saldo:
-                print ("Operação invalida, Saldo insuficiente")
 
-    elif excedeu_limite:
-                print("Operação invalida, valor excede o limite da Conta ...")
+class Banco:
+    def __init__(self):
+        self.usuarios = {}
+        self.contas = {}
 
-    elif excedeu_saque:
-                print("limite de saques diario Excedido, tente novamente mais tarde")
+    def criar_usuario(self, identificador, nome):
+        identificador, nome = identificador.strip().casefold(), nome.strip()
+        if not identificador or not nome:
+            raise ValueError("Identificador e nome fictícios são obrigatórios.")
+        if identificador in self.usuarios:
+            raise ValueError("Usuário já cadastrado.")
+        self.usuarios[identificador] = nome
 
-                extrato -= f"saque: R$ {valor: .2f}n\""
+    def criar_conta(self, identificador):
+        identificador = identificador.strip().casefold()
+        if identificador not in self.usuarios:
+            raise ValueError("Usuário não encontrado.")
+        numero = len(self.contas) + 1
+        conta = Conta(numero, identificador)
+        self.contas[numero] = conta
+        return conta
 
-    return saldo,extrato
+    def localizar_conta(self, numero):
+        try:
+            return self.contas[int(numero)]
+        except (KeyError, ValueError, TypeError):
+            raise ValueError("Conta não encontrada.") from None
 
-def exibir_extrato(saldo, /, *, extrato):
-    print("\n=====Extrato=====")
-    print("Não foram feitas movimentações " if not extrato else extrato)
-    print(f" saldo: R$ {saldo:.2f}")
-    print ("=================")
 
-def criar_usuario(usuarios):
-     
-     cpf = input("Insira o Numero do CPF (Insira somente Numeros): ")
-     usuario = filtrar_usuario(cpf,usuarios)
+MENU = """
+[d] Depositar
+[s] Sacar
+[e] Extrato
+[t] Transferir
+[nu] Novo usuário fictício
+[nc] Criar conta
+[lc] Listar contas
+[q] Sair
+=> """
 
-     if usuarios:
-          print("Usuario ja Cadastrado")
-          return
-     
-     nome = input("Insira seu Nome: ")
-     data_nascimento = input("Insira sua Data de nascimento (Ex DD/MM/AA): ")
-     endereco = input("Insira seu endereço (logradouro, nro - bairro - cidade/sigla estado):")
-
-     usuarios.append({"nome":nome , "data_nascimento":data_nascimento, "cpf": cpf, "endereço":endereco})
-
-     print("Usuario Criado com Sucesso")
-
-def criar_conta(agencia, numero_conta, usuarios):
-    cpf = input("Informe o CPF do usuário: ")
-    usuario = filtrar_usuario(cpf, usuarios)
-
-    if usuario:
-        print("\n=== Conta criada com sucesso! ===")
-        return {"agencia": agencia, "numero_conta": numero_conta, "usuario": usuario}
-
-    print("\n@@@ Usuário não encontrado, fluxo de criação de conta encerrado! @@@")
-
-def filtrar_usuario(cpf,usuarios):
-     
-    usuarios_filtrados = [usuario for usuario in usuarios if usuario["cpf"] == cpf] 
-    return usuarios_filtrados[0] if usuarios_filtrados else None
-
-def listar_contas(contas):
-    for conta in contas:
-        linha = f"""\
-            Agência:\t{conta['agencia']}
-            C/C:\t\t{conta['numero_conta']}
-            Titular:\t{conta['usuario']['nome']}
-        """
-        print("=" * 100)
-        print(textwrap.dedent(linha))    
-      
 
 def main():
-
-    saldo = 0
-    limite = 500
-    extrato = ""
-    numero_saques = 0
-    usuarios = []
-    contas = []
-
-    LIMITE_SAQUES = 3
-    AGENCIA = "0001"
-
+    banco = Banco()
+    print("Simulador educacional. Use apenas nomes e identificadores fictícios.")
     while True:
+        try:
+            opcao = input(MENU).strip().lower()
+            if opcao == "q":
+                print("Sessão encerrada. Os dados fictícios não foram persistidos.")
+                break
+            if opcao == "nu":
+                banco.criar_usuario(input("Identificador fictício: "), input("Nome fictício: "))
+                print("Usuário criado.")
+            elif opcao == "nc":
+                conta = banco.criar_conta(input("Identificador fictício: "))
+                print(f"Conta criada: agência {conta.agencia}, número {conta.numero}.")
+            elif opcao == "lc":
+                if not banco.contas:
+                    print("Nenhuma conta cadastrada.")
+                for conta in banco.contas.values():
+                    print(f"Agência {conta.agencia} | Conta {conta.numero} | Titular: {banco.usuarios[conta.usuario]}")
+            elif opcao in {"d", "s", "e", "t"}:
+                conta = banco.localizar_conta(input("Número da conta: "))
+                if opcao == "e":
+                    print(conta.exibir_extrato())
+                    continue
+                if opcao == "d":
+                    conta.depositar(input("Valor do depósito: "))
+                elif opcao == "s":
+                    conta.sacar(input("Valor do saque: "))
+                else:
+                    destino = banco.localizar_conta(input("Conta de destino: "))
+                    conta.transferir(destino, input("Valor da transferência: "))
+                print(f"Operação concluída. Saldo: R$ {conta.saldo:.2f}")
+            else:
+                print("Opção inválida.")
+        except ValueError as erro:
+            print(f"Operação não realizada: {erro}")
+        except (EOFError, KeyboardInterrupt):
+            print("\nSessão encerrada.")
+            break
 
-        opcao = input(menu)
 
-        if opcao == "d":
-            valor = float(input("Informe o valor do depósito: "))
-
-            saldo, extrato = depositar(saldo, valor, extrato)
-
-
-        if opcao == "s":
-            valor = float(input("Insira o Valor a ser Sacado: "))
-
-        if opcao == "nu":
-            criar_usuario(usuarios) 
-
-        elif opcao == "lc":
-            listar_contas(contas)   
-
-        elif opcao =="e":
-            exibir_extrato (saldo, extrato=extrato)
-
-        if opcao == "t":
-            valor = float(input("Informe o valor a ser transferido "))
-
-            if valor >= saldo:
-                print("Valor Superior ao saldo, tente novamente")
-            elif valor <= saldo:
-                print("Tranferencia realizada com Sucesso")
-            extrato = f"saldo: R$ {saldo:.2f}"
-
-            
-        if opcao == "q":
-            break        
-
-        else:
-                print("Obrigado por ultilizar nossos serviços")
-
-main()
+if __name__ == "__main__":
+    main()
